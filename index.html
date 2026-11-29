@@ -685,6 +685,7 @@
     state.mnSortF = loadData("mnSortF", "score");
     state.mnSortT = loadData("mnSortT", "score");
     state.prac = loadData("prac", null);
+    state.skRev = loadData("skRev", null);
     state.quizIdx = loadData("quizIdx", 0);
     state.quizSelected = loadData("quizSelected", null);
     state.quizRevealed = loadData("quizRevealed", false);
@@ -814,7 +815,7 @@
   function addTopNextBtn(){
     const main = root.querySelector("main"), header = root.querySelector(".header");
     if(!main || !header) return;
-    const ids = ["nextQuizBtn","nextExamABtn","nextExamBBtn","skNextBtn","mnFillNext","fxhNext","mnWbNext"];
+    const ids = ["nextQuizBtn","nextExamABtn","nextExamBBtn","skNextBtn","skRevNext","mnFillNext","fxhNext","mnWbNext"];
     let target = null;
     for(const id of ids){ const b = document.getElementById(id); if(b){ target = b; break; } }
     if(!target){
@@ -2350,7 +2351,44 @@
   };
   const pracSortBtn = (key,label)=>`<button class="toggle-btn ${state.pracSort===key?'active':''}" data-pracsort="${key}" style="padding:6px 0;font-size:12px;flex:1 1 30%;">${label}</button>`;
   function pracWrongList(){ const st = state.topicStats.prac||{}; return pracPool().filter(q=>st[q.id] && st[q.id].last===0); }
+  // 2026-11-29 術科計算題「複習模式」：考前用想的複習，不記成績；詳解一行一步，按「下一步」逐步打開，最後顯示答案
+  function skRevSteps(q){ return String(q.sol||"").split(/\n/).map(x=>x.trim()).filter(Boolean); }
+  function startSkRev(topic){
+    const list = PRACTICAL_CALC.filter(q=>!topic || q.topic===topic);
+    if(!list.length) return;
+    state.skRev = {ids:list.map(q=>q.id), idx:0, step:0, topic:topic||""};
+    saveData("skRev", state.skRev); render(); window.scrollTo(0,0);
+  }
+  function renderSkReview(){
+    const s = state.skRev, q = PRACTICAL_CALC.find(x=>x.id===s.ids[s.idx]);
+    if(!q){ state.skRev = null; saveData("skRev", null); return renderPractical(); }
+    const steps = skRevSteps(q), n = steps.length, k = Math.min(s.step, n), done = k>=n;
+    const topics = [...new Set(PRACTICAL_CALC.map(x=>x.topic))];
+    return `<div class="quiz-progress">📖 複習 ${s.idx+1}/${s.ids.length}${s.topic?"・"+esc(s.topic):"・全部"}（不記成績）</div>
+      <div class="quiz-card">
+        <div class="quiz-chapter-tag">${esc(q.topic)}${q.code?"・"+esc(q.code):""}</div>
+        <div class="quiz-question" style="white-space:pre-wrap;">${esc(q.q)}</div>
+        ${q.fig ? `<div class="quiz-explain" style="background:#F4F1EA;margin-top:6px;"><div class="quiz-explain-title">📊 附圖／表格</div><div class="quiz-explain-body" style="white-space:pre-wrap;">${esc(q.fig)}</div></div>` : ""}
+        <div class="section-desc" style="margin:8px 0 4px;color:#A8631F;font-weight:700;">先想第一步要做什麼，再按「下一步」對照（共 ${n} 步）</div>
+        ${steps.slice(0,k).map((t,j)=>`<div style="display:flex;gap:8px;align-items:flex-start;background:${j===k-1?"#FFF4DD":"#F4F1EA"};border-radius:8px;padding:8px 10px;margin:6px 0;font-size:15px;line-height:1.6;"><span style="flex:0 0 auto;background:#2B2620;color:#fff;border-radius:10px;font-size:12px;font-weight:700;padding:1px 7px;margin-top:2px;">${j+1}</span><span style="white-space:pre-wrap;">${esc(t)}</span></div>`).join("")}
+        ${done ? `<div class="result-card" style="margin-top:8px;">✅ 答案：${esc(q.ans)}</div>${airTipHtml(q.q+" "+q.sol)}`
+          : `<div style="display:flex;gap:8px;margin-top:8px;"><button class="primary-btn" id="skRevStep" style="flex:2;margin:0;">▶ 下一步（${k+1}/${n}）</button><button class="primary-btn" id="skRevAll" style="flex:1;margin:0;background:#8a8275;">全部顯示</button></div>`}
+        <div style="display:flex;gap:8px;margin-top:10px;">
+          <button class="primary-btn" id="skRevPrev" style="flex:1;margin:0;background:#8a8275;" ${s.idx===0?"disabled":""}>← 上一題</button>
+          <button class="primary-btn" id="skRevNext" style="flex:2;margin:0;">${s.idx+1<s.ids.length?"下一題 →":"回到第 1 題"}</button>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:10px;">
+          <span class="section-desc" style="margin:0;white-space:nowrap;">跳到類別</span>
+          <select id="skRevTopic" class="text-input" style="margin:0;flex:1;font-size:15px;">
+            <option value="">全部（${PRACTICAL_CALC.length} 題）</option>
+            ${topics.map(t=>`<option value="${esc(t)}" ${t===s.topic?"selected":""}>${esc(t)}（${PRACTICAL_CALC.filter(x=>x.topic===t).length} 題）</option>`).join("")}
+          </select>
+        </div>
+      </div>
+      <button class="primary-btn" id="skRevExit" style="background:#8a8275;margin-top:8px;">🚪 離開複習（下次會從這題繼續）</button>`;
+  }
   function renderPractical(){
+    if(state.calcSub==="sk" && state.skRev) return renderSkReview();
     if(state.prac) return renderPracRound();
     const POOL = pracPool(), LAW = pracIsLaw(), POST = state.calcSub==="post", PAST = state.calcSub==="past", FIG = state.calcSub==="fig", FX = state.calcSub==="fx";
     if(!POOL.length) return `<div class="empty-hint">找不到術科題目資料（${POST?"practical_post.js／practical_acr.js":FX?"formula_match.js":FIG?"figure_fill.js":PAST?"practical_past.js":LAW?"practical_law.js":"practical_questions.js"}）。</div>`;
@@ -2374,6 +2412,7 @@
           ${svgRing(p.cov, "#5B6B82", `做過 ${p.seen}/${p.total} 題`)}
           ${svgRing(p.acc, allSt.color, p.acc===null ? "尚無作答記錄" : state.calcSub==="sk" ? `${allSt.icon} 已算對 ${p.accC}/${p.accT} 題` : `${allSt.icon} ${LAW?"寫對":"算對"} ${p.accC}/${p.accT}`)}
         </div>
+        ${state.calcSub==="sk" ? `<button class="primary-btn" id="skRevStart" style="margin:10px 0 4px;background:#2F6B4F;">📖 複習模式：點開一步一步看解法（不記成績）</button>` : ""}
         <button class="primary-btn" data-skstart="all" style="margin:10px 0 4px;">🎲 ${state.calcSub==="sk"?"出 ":"隨機 "}${Math.min(PRAC_ROUND,POOL.length)} 題（${state.calcSub==="sk"?"沒做過→錯最多的優先":"沒做過的優先"}）</button>
         ${wrong.length ? `<button class="primary-btn" data-skstart="wrong" style="margin:4px 0;background:#B5532F;">🔁 ${LAW?"寫錯":"算錯"}的題目（${wrong.length} 題）</button>` : ""}
         <div class="sub-title">${PAST?"各次考題（新到舊）":"各類題型"}</div>
@@ -3514,6 +3553,14 @@
       state.calcSub = el.dataset.calcsub; saveData("calcSub", state.calcSub); render();
     }));
     root.querySelectorAll("[data-skstart]").forEach(el=>el.addEventListener("click",()=>startPrac(el.dataset.skstart)));
+    const skRevGo = f=>{ f(state.skRev); saveData("skRev", state.skRev); render(); };
+    document.getElementById("skRevStart")?.addEventListener("click",()=>startSkRev(""));
+    document.getElementById("skRevStep")?.addEventListener("click",()=>skRevGo(r=>{ r.step++; }));
+    document.getElementById("skRevAll")?.addEventListener("click",()=>skRevGo(r=>{ r.step = 999; }));
+    document.getElementById("skRevPrev")?.addEventListener("click",()=>{ skRevGo(r=>{ if(r.idx>0){ r.idx--; r.step = 0; } }); window.scrollTo(0,0); });
+    document.getElementById("skRevNext")?.addEventListener("click",()=>{ skRevGo(r=>{ r.idx = (r.idx+1) % r.ids.length; r.step = 0; }); window.scrollTo(0,0); });
+    document.getElementById("skRevTopic")?.addEventListener("change",e=>startSkRev(e.target.value));
+    document.getElementById("skRevExit")?.addEventListener("click",()=>{ state.skRev = null; saveData("skRev", null); render(); window.scrollTo(0,0); });
     const skShowBtn = document.getElementById("skShowBtn");
     if(skShowBtn) skShowBtn.addEventListener("click",()=>{ state.prac.shown = true; saveData("prac", state.prac); render(); });
     const skLawTxt = document.getElementById("skLawTxt");
