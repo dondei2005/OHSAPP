@@ -25,6 +25,7 @@
 <script src="./formula_hard.js?v=20261123"></script>
 <script src="./free_questions.js?v=20261127b"></script>
 <script src="./num_facts.js?v=20261127b"></script>
+<script src="./formula_facts.js?v=20261130"></script>
 </head>
 <body>
 <div id="app"></div>
@@ -912,11 +913,12 @@
     return NF_GROUPS = [...map.values()];
   }
   function nfState(){
-    if(!state.nf) state.nf = Object.assign({cat:"全部", dir:"n2k", order:"num", seed:1}, loadData("nf_prefs",{}), {open:{}});
+    if(!state.nf) state.nf = Object.assign({cat:"全部", dir:"n2k", order:"num", seed:1, mode:"num", fcat:"全部", forder:"src", fseed:1}, loadData("nf_prefs",{}), {open:{}, fopen:{}});
+    if(!state.fxMarks) state.fxMarks = loadData("fx_marks", {});
     if(!state.nfMarks) state.nfMarks = loadData("nf_marks2", {});
     return state.nf;
   }
-  function nfSavePrefs(){ const s=state.nf; saveData("nf_prefs",{cat:s.cat,dir:s.dir,order:s.order,seed:s.seed}); }
+  function nfSavePrefs(){ const s=state.nf; saveData("nf_prefs",{cat:s.cat,dir:s.dir,order:s.order,seed:s.seed,mode:s.mode,fcat:s.fcat,forder:s.forder,fseed:s.fseed}); }
   function nfList(){
     const s = nfState();
     let list = nfGroups().filter(g=> s.cat==="全部" ? true : s.cat==="不熟" ? state.nfMarks[g.key]==="ng" : g.cats.has(s.cat));
@@ -927,7 +929,47 @@
     }
     return list;
   }
+  // 2026-11-30 公式最終複習（formula_facts.js）：跟數值速查同一個分頁，上面切換；看中文想公式，點開確認，標記記得／不熟
+  const nfModeBar = m=>`<div class="nf-chips" style="margin-top:0;"><button class="nf-chip ${m==="num"?"on":""}" data-nfmode="num" style="font-size:14px;padding:6px 14px;">📏 數值速查</button><button class="nf-chip ${m==="fx"?"on":""}" data-nfmode="fx" style="font-size:14px;padding:6px 14px;">🧮 公式複習</button></div>`;
+  function fxList(){
+    const s = nfState(), all = window.FX_FACTS||[];
+    let list = all.filter(f=> s.fcat==="全部" ? true : s.fcat==="不熟" ? state.fxMarks[f.id]==="ng" : f.c===s.fcat);
+    if(s.forder==="rand"){
+      let x = s.fseed;
+      const r = ()=>{ x = (x*9301+49297)%233280; return x/233280; };
+      list = list.map(f=>[r(),f]).sort((a,b)=>a[0]-b[0]).map(p=>p[1]);
+    }
+    return list;
+  }
+  function renderFxFacts(){
+    const s = nfState(), all = window.FX_FACTS||[], list = fxList();
+    const cats = ["全部", ...(window.FX_FACT_CATS||[]), "不熟"];
+    const ngCount = all.filter(f=>state.fxMarks[f.id]==="ng").length, okCount = all.filter(f=>state.fxMarks[f.id]==="ok").length;
+    const rows = list.map(f=>{
+      const open = !!s.fopen[f.id], mk = state.fxMarks[f.id]||"";
+      return `<div class="nf-row ${mk}" data-fxopen="${esc(f.id)}" style="flex-direction:column;gap:4px;">
+        <div class="nf-cat">${esc(f.c)}</div>
+        <div style="font-weight:700;font-size:15px;color:#2B2620;">${esc(f.k)}</div>
+        ${open ? `<div style="white-space:pre-wrap;background:#FFF4DD;border-radius:8px;padding:7px 10px;font-size:15px;line-height:1.6;color:#2B2620;">${esc(f.f)}</div>
+          <div class="nf-mark"><button data-fxmark="ok" data-fxkey="${esc(f.id)}">✓ 記得</button><button data-fxmark="ng" data-fxkey="${esc(f.id)}">✗ 不熟</button></div>`
+          : `<span class="nf-hide">（心裡想出公式，再點一下確認）</span>`}
+      </div>`;
+    }).join("");
+    return `<div style="padding:14px 16px;">
+      ${nfModeBar("fx")}
+      <div class="section-title">🧮 公式最終複習</div>
+      <div class="section-desc" style="margin-top:4px;">看中文，先在心裡想出公式，再點一下確認；標記「記得／不熟」，不熟的可以集中再看。收錄公式配對、口訣公式組、術科計算題詳解裡的公式，加上單位。共 ${all.length} 條・記得 ${okCount}・不熟 ${ngCount}</div>
+      <div class="nf-chips">
+        <button class="nf-chip ${s.forder==="rand"?"on":""}" data-fxorder="1">${s.forder==="rand"?"🔀 已打亂（再按回原順序）":"🔀 打亂順序"}</button>
+        <button class="nf-chip" data-fxall="1">${Object.keys(s.fopen).length?"全部蓋起來":"全部翻開"}</button>
+      </div>
+      <div class="nf-chips" style="margin-top:0;">${cats.map(c=>`<button class="nf-chip ${s.fcat===c?"on":""}" data-fxcat="${esc(c)}">${esc(c)}${c==="不熟"?`（${ngCount}）`:""}</button>`).join("")}</div>
+      <div class="section-desc" style="margin:0 0 8px;">目前 ${list.length} 條</div>
+      ${rows || `<div class="empty-hint">這個分類沒有資料。</div>`}
+    </div>`;
+  }
   function renderNumFacts(){
+    if(nfState().mode==="fx") return renderFxFacts();
     const s = nfState(), list = nfList(), groups = nfGroups();
     const ngCount = groups.filter(g=>state.nfMarks[g.key]==="ng").length;
     const okCount = groups.filter(g=>state.nfMarks[g.key]==="ok").length;
@@ -947,6 +989,7 @@
       </div>`;
     }).join("");
     return `<div style="padding:14px 16px;">
+      ${nfModeBar("num")}
       <div class="section-title">📏 數值速查</div>
       <div class="section-desc" style="margin-top:4px;">題庫裡考數字的規定，由小排到大；同一個數字＋單位合成一張卡，翻開一次看到全部。點一下看答案，再標記「記得／不熟」。共 ${groups.length} 張（${(window.NUM_FACTS||[]).length} 條）・記得 ${okCount}・不熟 ${ngCount}</div>
       <div class="nf-chips">
@@ -3424,6 +3467,20 @@
     root.querySelectorAll("[data-nfdir]").forEach(el=>el.addEventListener("click",()=>{ const s=nfState(); s.dir=el.dataset.nfdir; s.open={}; nfSavePrefs(); render(); }));
     root.querySelectorAll("[data-nfcat]").forEach(el=>el.addEventListener("click",()=>{ const s=nfState(); s.cat=el.dataset.nfcat; s.open={}; nfSavePrefs(); render(); window.scrollTo(0,0); }));
     root.querySelectorAll("[data-nforder]").forEach(el=>el.addEventListener("click",()=>{ const s=nfState(); if(s.order==="rand") s.order="num"; else { s.order="rand"; s.seed=(Date.now()%233280)||1; } s.open={}; nfSavePrefs(); render(); }));
+    root.querySelectorAll("[data-nfmode]").forEach(el=>el.addEventListener("click",()=>{ const s=nfState(); s.mode=el.dataset.nfmode; nfSavePrefs(); render(); window.scrollTo(0,0); }));
+    root.querySelectorAll("[data-fxopen]").forEach(el=>el.addEventListener("click",e=>{
+      if(e.target.closest("[data-fxmark]")) return;
+      const s=nfState(), k=el.dataset.fxopen; if(s.fopen[k]) delete s.fopen[k]; else s.fopen[k]=1; render();
+    }));
+    root.querySelectorAll("[data-fxmark]").forEach(el=>el.addEventListener("click",()=>{
+      const k=el.dataset.fxkey, v=el.dataset.fxmark;
+      if(state.fxMarks[k]===v) delete state.fxMarks[k]; else state.fxMarks[k]=v;
+      delete nfState().fopen[k];
+      saveData("fx_marks", state.fxMarks); render();
+    }));
+    root.querySelectorAll("[data-fxcat]").forEach(el=>el.addEventListener("click",()=>{ const s=nfState(); s.fcat=el.dataset.fxcat; s.fopen={}; nfSavePrefs(); render(); window.scrollTo(0,0); }));
+    root.querySelectorAll("[data-fxorder]").forEach(el=>el.addEventListener("click",()=>{ const s=nfState(); if(s.forder==="rand") s.forder="src"; else { s.forder="rand"; s.fseed=(Date.now()%233280)||1; } s.fopen={}; nfSavePrefs(); render(); }));
+    root.querySelectorAll("[data-fxall]").forEach(el=>el.addEventListener("click",()=>{ const s=nfState(); if(Object.keys(s.fopen).length) s.fopen={}; else fxList().forEach(f=>s.fopen[f.id]=1); render(); }));
     root.querySelectorAll("[data-nfall]").forEach(el=>el.addEventListener("click",()=>{ const s=nfState(); if(Object.keys(s.open).length) s.open={}; else nfList().forEach(g=>s.open[g.key]=1); render(); }));
 
     const examBadge = document.getElementById("examBadge");
