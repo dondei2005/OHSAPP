@@ -180,6 +180,80 @@
   .mn-table td{ border-top:1px solid #F1EDE4; padding:6px 4px; vertical-align:top; }
   .mn-table td:first-child{ font-weight:700; color:#A8631F; white-space:nowrap; padding-right:8px; }
   .loading{ min-height:100vh; display:flex; align-items:center; justify-content:center; color:#9a9488; font-size:14px; }
+
+/* ===== 2026-12-02 柔和遊戲風主題（覆蓋上面的舊配色） ===== */
+  #app{ background:linear-gradient(180deg,#FFF6EE 0%,#F6F2FF 100%); color:#4A4458; }
+  .header{ background:linear-gradient(135deg,#FFB8A3 0%,#FFD59E 55%,#C9E7D8 100%); color:#4A3B47; border-radius:0 0 26px 26px; box-shadow:0 6px 18px rgba(255,150,120,.25); }
+  .kicker{ color:#8A5A6B; font-weight:700; }
+  .h1{ font-size:21px; letter-spacing:1px; }
+  .exam-badge{ background:#fff; border-radius:18px; box-shadow:0 4px 0 #F0B48F; }
+  .exam-num{ color:#FF7A66; font-size:22px; }
+  .exam-label{ color:#8A7A88; }
+  .progress-outer{ height:10px; border-radius:10px; background:rgba(255,255,255,.6); }
+  .progress-inner{ background:linear-gradient(90deg,#7CD3B4,#5DBB9A); border-radius:10px; }
+  .top-next-btn{ background:#fff; color:#FF7A66; border-radius:16px; box-shadow:0 4px 0 #F0B48F; }
+  .quiz-progress.has-next{ background:#FFF6EE; }
+  .quiz-progress.has-next > .top-next-btn{ background:linear-gradient(135deg,#FF9A85,#FFB86B); color:#fff; border-radius:16px; box-shadow:0 4px 0 #E07A63; }
+  .section-title{ font-size:17px; color:#5B4A6B; }
+  .stat-card,.ov-card,.chapter-card,.form-card,.quiz-card,.wrong-card,.law-card,.q-item,.nf-row,.suggestion-card{ border:none; border-radius:20px; box-shadow:0 4px 14px rgba(150,120,180,.12); }
+  .stat-card{ background:#fff; text-align:center; }
+  .card-row .stat-card:nth-child(1){ background:#FFF0E8; } .card-row .stat-card:nth-child(2){ background:#EEF8F2; }
+  .card-row .stat-card:nth-child(3){ background:#FFF7DD; } .card-row .stat-card:nth-child(4){ background:#F1ECFF; }
+  .stat-card.accent{ background:#FFE6E0 !important; border:none; }
+  .stat-value{ font-size:26px; color:#5B4A6B; }
+  .suggestion-card{ background:#fff; }
+  .suggestion-title{ color:#FF7A66; font-size:14px; }
+  .primary-btn,.toggle-btn.active,.nf-chip.on{ background:linear-gradient(135deg,#FF9A85,#FFB86B); color:#fff; border:none; border-radius:16px; box-shadow:0 4px 0 #E07A63; }
+  .primary-btn,.quick-btn,.quiz-option,.mn-opt,.mn-cell,.toggle-btn,.nf-chip,.top-next-btn{ transition:transform .08s ease, box-shadow .08s ease; }
+  .primary-btn:active,.quick-btn:active,.top-next-btn:active,.toggle-btn:active,.nf-chip:active{ transform:translateY(3px); box-shadow:0 1px 0 rgba(0,0,0,.12); }
+  .quiz-option:active,.mn-opt:active,.mn-cell:active{ transform:scale(.97); }
+  .toggle-btn{ border:2px solid #F1E4F0; border-radius:16px; background:#fff; color:#8A7A88; }
+  .nf-chip{ border:2px solid #F1E4F0; border-radius:20px; color:#8A7A88; }
+  .quick-btn{ border:none; border-radius:20px; background:#fff; box-shadow:0 4px 0 #EADFF2; font-size:13px; font-weight:700; color:#5B4A6B; }
+  .quick-row .quick-btn:nth-child(1){ background:#E9F7F0; box-shadow:0 4px 0 #BFE3D1; } .quick-row .quick-btn:nth-child(2){ background:#FFF0E8; box-shadow:0 4px 0 #F6CDB8; }
+  .quick-icon{ font-size:26px; }
+  .tip-box{ background:#F1ECFF; border-radius:20px; }
+  .quiz-question{ color:#4A3B57; }
+  .quiz-option{ border:2px solid #EFE6F3; background:#fff; border-radius:16px; }
+  .quiz-option.correct{ border-color:#7CD3B4; background:#E6F8EF; animation:pop .3s ease; }
+  .quiz-option.wrong{ border-color:#FF9A85; background:#FFECE8; animation:shake .3s ease; }
+  .quiz-option-label{ background:#FFE1D6; color:#D9604B; }
+  .quiz-explain{ background:#F6FFFA; border:none; border-left:5px solid #7CD3B4; border-radius:16px; }
+  .quiz-chapter-tag,.q-chapter,.nf-cat,.law-article{ color:#C77DA0; }
+  .result-card{ background:#FFF7DD; border-radius:16px; }
+  .nf-row.ng{ border-left:5px solid #FF9A85; } .nf-row.ok{ border-left:5px solid #7CD3B4; }
+  .nf-mark button{ border:none; border-radius:12px; background:#F1ECFF; font-weight:700; }
+  .mn-phrase{ color:#D9604B; background:#FFF0E8; border-radius:14px; }
+  .mn-cell,.mn-opt{ border:2px solid #EFE6F3; border-radius:14px; }
+  .mn-sel{ border-color:#FFB86B; background:#FFF4E2; box-shadow:0 0 0 2px #FFB86B inset; }
+  .mn-ok{ border-color:#7CD3B4; background:#E6F8EF; } .mn-bad{ border-color:#FF9A85; background:#FFECE8; }
+  .ov-track{ height:10px; border-radius:10px; background:#F3ECF6; } .ov-fill{ border-radius:10px; }
+  select,.text-input,.search-input,.mn-tin,.option-input,textarea.text-area,.notes-area{ border:2px solid #EFE6F3; border-radius:14px; }
+  .nav{ background:rgba(255,255,255,.96); border-top:none; border-radius:22px 22px 0 0; box-shadow:0 -4px 16px rgba(150,120,180,.15); }
+  .nav-btn{ color:#B3A8B8; }
+  .nav-btn.active{ color:#FF7A66; }
+  .nav-icon{ transition:transform .15s ease; }
+  .nav-btn.active .nav-icon{ transform:translateY(-3px) scale(1.15); }
+  .nav-badge{ background:#FF7A66; border-radius:10px; }
+  @keyframes pop{ 0%{transform:scale(1)} 50%{transform:scale(1.04)} 100%{transform:scale(1)} }
+  @keyframes shake{ 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
+  /* 術科戰績卡 */
+  .boss-card{ background:#fff; border-radius:22px; padding:16px; box-shadow:0 4px 14px rgba(150,120,180,.14); }
+  .boss-top{ display:flex; justify-content:space-between; align-items:center; }
+  .boss-title{ font-weight:800; font-size:15px; color:#5B4A6B; }
+  .boss-score{ font-size:28px; font-weight:800; color:#FF7A66; }
+  .boss-score small{ font-size:13px; color:#9A8CA0; font-weight:600; }
+  .boss-bar{ position:relative; height:16px; border-radius:10px; background:#F3ECF6; margin:22px 0 4px; }
+  .boss-fill{ height:100%; border-radius:10px; background:linear-gradient(90deg,#FFB86B,#FF9A85); }
+  .boss-goal{ position:absolute; left:60%; top:-6px; bottom:-6px; border-left:3px dashed #5DBB9A; }
+  .boss-goal span{ position:absolute; top:-20px; left:-16px; font-size:11px; color:#3E9C7B; font-weight:700; white-space:nowrap; }
+  .boss-msg{ font-size:13px; color:#6B5A74; margin-top:8px; line-height:1.6; }
+  .boss-grid{ display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-top:12px; }
+  .boss-cell{ border-radius:14px; padding:6px 0; text-align:center; font-size:11px; color:#6B5A74; }
+  .boss-cell b{ display:block; font-size:17px; }
+  .boss-cell.lv-hi{ background:#E6F8EF; } .boss-cell.lv-hi b{ color:#3E9C7B; }
+  .boss-cell.lv-mid{ background:#FFF4DA; } .boss-cell.lv-mid b{ color:#D99A2B; }
+  .boss-cell.lv-lo{ background:#FFE6E0; } .boss-cell.lv-lo b{ color:#E0604B; }
 </style>
 <script>
 (function(){
@@ -848,11 +922,11 @@
       <div class="header">
         <div class="header-top">
           <div>
-            <div class="kicker">職業安全衛生管理員乙級技術士</div>
-            <div class="h1">讀書進度管理</div>
+            <div class="kicker">🎮 職安衛乙級・第 2 回挑戰</div>
+            <div class="h1">重振旗鼓闖關中 ✨</div>
           </div>
           <div class="exam-badge" id="examBadge">
-            ${state.examDate ? `<div class="exam-num">${d>=0?d:0}</div><div class="exam-label">天後應考</div>` : `<div style="font-size:12px;color:#C9A876;">設定考試日期</div>`}
+            ${state.examDate ? `<div class="exam-num">${d>=0?d:0}</div><div class="exam-label">天後決戰</div>` : `<div style="font-size:12px;color:#C9A876;">設定考試日期</div>`}
           </div>
         </div>
         ${state.headerEditing ? `
@@ -1025,17 +1099,18 @@
     const dueWrongCount = computeWrongQuestions().length;
 
     return `
+      ${renderBossCard()}
       ${renderOverview()}
       <div class="card-row">
         ${statCard("章節進度", `${doneCount} / ${CHAPTERS.length}`, `${progressPct}%`)}
         ${statCard("題庫題數", state.questions.length, "累積收錄")}
         ${statCard("待複習錯題", dueWrongCount, "待複習", dueWrongCount>0)}
-        ${statCard("連續讀書", streak, "天")}
+        ${statCard("🔥 連續讀書", streak, "天")}
       </div>
       <div class="suggestion-card">
-        <div class="suggestion-title">今日讀書建議</div>
+        <div class="suggestion-title">🎯 今日任務</div>
         <div class="suggestion-body">${esc(suggestion)}</div>
-        <button class="primary-btn" id="markTodayBtn" style="margin-top:12px;" ${studiedToday?'disabled':''}>${studiedToday?'今天已打卡 ✓':'今天讀完了，打卡'}</button>
+        <button class="primary-btn" id="markTodayBtn" style="margin-top:12px;" ${studiedToday?'disabled':''}>${studiedToday?'今日任務完成 🎉':'任務完成，打卡 ⭐'}</button>
       </div>
       <div class="quick-row">
         <button class="quick-btn" data-goto="calc"><div class="quick-icon">🧮</div><div>計算題</div></button>
@@ -1054,6 +1129,21 @@
         </div>
       </div>
     `;
+  }
+
+  // 2026-12-02 上次術科成績（11/30 參考成績單）：遊戲風戰績卡
+  const PRAC_LAST = {date:"2026/11/30", total:56, pass:60, groups:[6,9,7,2,5,4,10,7,4,2]};
+  function renderBossCard(){
+    const P = PRAC_LAST, cn = ["一","二","三","四","五","六","七","八","九","十"];
+    const cells = P.groups.map((g,i)=>`<div class="boss-cell ${g>=7?'lv-hi':g>=5?'lv-mid':'lv-lo'}"><b>${g}</b>第${cn[i]}題</div>`).join("");
+    const weak = P.groups.map((g,i)=>[g,i]).filter(x=>x[0]<5).map(x=>"第"+cn[x[1]]+"題").join("、");
+    return `<div class="boss-card">
+      <div class="boss-top"><div class="boss-title">⚔️ 上次術科戰績 <span style="font-weight:500;font-size:12px;color:#9A8CA0;">${P.date}</span></div>
+        <div class="boss-score">${P.total}<small> / 100</small></div></div>
+      <div class="boss-bar"><div class="boss-fill" style="width:${P.total}%"></div><div class="boss-goal"><span>🏁 ${P.pass}</span></div></div>
+      <div class="boss-msg">差 <b style="color:#FF7A66;">${P.pass-P.total} 分</b>就過關！第七題滿分 🌟 再補強 ${weak} 就能破關 💪</div>
+      <div class="boss-grid">${cells}</div>
+    </div>`;
   }
   function statCard(label,value,sub,accent){
     return `<div class="stat-card ${accent?'accent':''}">
