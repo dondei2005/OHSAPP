@@ -2839,6 +2839,12 @@
     const d = Math.round((new Date(todayStr()) - new Date(at))/86400000), md = at.slice(5).replace("-","/").replace(/^0/,"");
     return `${md}・${d<=0?"今天":d===1?"昨天":d+" 天前"}`;
   }
+  // 2026-12-03 口訣三級難度：每組獨立記 lv（1～3＝每項挖 1～3 個詞）與 fc（目前等級滿分次數）；滿分 3 次升級
+  const MN_LV_NEED = 3;
+  const mnLeveled = m=>m.kind!=="formula" && m.mode!=="fill";  // 只有「打條文填空」的組有等級（數字填空組不分級）
+  function mnLv(id){ const r = mnemoStat(id); return Math.min(3, Math.max(1, r.lv||1)); }
+  function mnStars(id){ const r = mnemoStat(id), lv = mnLv(id); return (lv-1) + (lv===3 && (r.fc||0)>=MN_LV_NEED ? 1 : 0); }
+  const mnStarStr = n=>"★".repeat(n)+"☆".repeat(3-n);
   function mnemoRow(m){
     const r = mnemoStat(m.id), last = mnemoScore(m), best = mnemoBest(m);
     const line = (k, v)=>{ const st = accStatus(v);
@@ -2847,6 +2853,7 @@
         <span class="ov-v">${v===null?"—":st.icon+" "+v+"%"}</span></div>`; };
     return `<div class="ov-row" data-mnstart="${m.id}">
       <div class="ov-label"><b>${esc(m.law)}</b> ${esc(m.title)}${m.mode==="fill"?'・填空':''}${r.n>0?`（練過 ${r.n} 次${r.at?`・上次 ${mnAgo(r.at)}`:''}）`:''} <span class="ov-go">›</span></div>
+      ${!mnLeveled(m)?"":`<div style="font-size:12px;margin:2px 0 2px;"><span style="color:#F2A93B;letter-spacing:1px;">${mnStarStr(mnStars(m.id))}</span> <span style="color:#8A7A88;">Lv.${mnLv(m.id)}（挖 ${mnLv(m.id)} 格）${mnStars(m.id)>=3?"・已精通 🏆":`・滿分 ${Math.min(mnemoStat(m.id).fc||0, MN_LV_NEED)}/${MN_LV_NEED}`}</span></div>`}
       ${line("前次", last)}${line("最高", best)}
     </div>`;
   }
@@ -3091,8 +3098,10 @@
     const s = state.mnemo;
     if(s && s.id===m.id && ks.length){
       s.pick = s.pick || {};
-      if(s.pick[i]==null || s.pick[i]>=ks.length) s.pick[i] = Math.floor(Math.random()*ks.length);
-      return mnClozeParts(m, i, [ks[s.pick[i]]]);
+      const want = Math.min(ks.length, s.lv||1);
+      if(!Array.isArray(s.pick[i]) || s.pick[i].length!==want || s.pick[i].some(k=>k>=ks.length))
+        s.pick[i] = shuffleArr(ks.map((_,k)=>k)).slice(0, want).sort((a,b)=>a-b);
+      return mnClozeParts(m, i, s.pick[i].map(k=>ks[k]));
     }
     return mnClozeParts(m, i, ks);
   }
@@ -3208,7 +3217,7 @@
     const isT = m.kind==="term";  // 名詞解釋組：沒有第 1 關，直接打定義
     const opts = (isF||isT) ? [] : [...new Set(MNEMONICS.filter(x=>!x.kind).map(x=>x.mnemonic))].sort((a,b)=>mnLen(a)-mnLen(b) || a.localeCompare(b,"zh-Hant"));
     state.mnemo = {id, stage: isF ? 'match' : isT ? 'type' : 'choice', opts, chosen:null, typed: m.pairs.map(()=>""), res:null,
-      right: shuffleArr(m.pairs.map((_,i)=>i)), doneL:{}, doneR:{}, selL:null, selR:null, bad:null, c:0, w:0};
+      right: shuffleArr(m.pairs.map((_,i)=>i)), doneL:{}, doneR:{}, selL:null, selR:null, bad:null, c:0, w:0, lv: isF ? 1 : mnLv(id)};
     render(); window.scrollTo(0,0);
   }
   // 下一組：還沒做過的優先，其次正確率最低的
@@ -3297,7 +3306,10 @@
     const all = state.topicStats.mnemo2 = state.topicStats.mnemo2 || {};
     const r = all[m.id] || {n:0};
     const chOk = s.opts[s.chosen]===m.mnemonic, isT = m.kind==="term";
-    all[m.id] = {n:(r.n||0)+1, s:score, best:Math.max(r.best||0, score), chC:(r.chC||0)+(chOk&&!isT?1:0), chN:(r.chN||0)+(isT?0:1), at:todayStr()};
+    let lv = Math.min(3, Math.max(1, r.lv||1)), fc = r.fc||0, up = false;
+    if(score===100 && (s.lv||1)===lv){ fc++; if(fc>=MN_LV_NEED && lv<3){ lv++; fc = 0; up = true; } }
+    s.res.lvInfo = {lv, fc, up, played:s.lv||1};
+    all[m.id] = {...r, n:(r.n||0)+1, s:score, best:Math.max(r.best||0, score), chC:(r.chC||0)+(chOk&&!isT?1:0), chN:(r.chN||0)+(isT?0:1), at:todayStr(), lv, fc};
     persist("topicStats");
   }
   function renderMnemoRound(){
@@ -3325,7 +3337,7 @@
         ${isT?"":`<div class="mn-phrase">${esc(m.mnemonic)}</div>`}
         ${m.ask?`<div class="section-desc" style="margin:6px 0 0;font-weight:700;color:#A8631F;">${esc(m.ask)}</div>`:""}
         <div class="section-desc" style="margin:6px 0 8px;">每一格填對算 1 格對、填錯算 1 格錯${m.pairs.some(mnemoFree)?"（「其他…」那項不計）":""}；正確率看最近 ${WRONG_RECENT_N} 格。連接詞、虛字、標點和空白不算錯，同義詞（${MN_SYN.map(g=>g.join("＝")).join("、")}）也算對，詞裡只錯 1 個字一樣算錯。</div>
-        <div class="section-desc" style="margin:0 0 8px;font-weight:700;color:#2F6B4F;">✏️ 填空模式：每一項隨機挖掉 1 個關鍵詞，把空格填回去就好（每次練挖的詞不一樣）。</div>
+        <div class="section-desc" style="margin:0 0 8px;font-weight:700;color:#2F6B4F;">✏️ Lv.${s.lv||1}（${mnStarStr(mnStars(m.id))}）：每一項隨機挖掉 ${s.lv||1} 個關鍵詞，把空格填回去（每次練挖的詞不一樣）。這一級滿分 ${MN_LV_NEED} 次就升級。</div>
         ${m.pairs.map((p,i)=>`<div class="mn-tk">${esc(mnemoNum(p[1]))}${esc(p[0])}</div>${mnAsk(m, p[0])}
           <div style="line-height:2.2;font-size:15px;margin:2px 0 10px;">${mnFillParts(m, i).map(x=>x.t!=null ? esc(x.t) : (()=>{ const k = i+":"+x.b, n = [...mnemoNorm(x.a)].length;
             return `<input class="text-input" data-mnfill="${k}" value="${esc((s.fin||{})[k]||"")}" autocomplete="off" placeholder="${n} 字" style="display:inline-block;width:${Math.max(4, n*1.3+1.5)}em;max-width:100%;margin:2px 3px;padding:4px 6px;font-size:16px;">`; })()).join("")}</div>`).join("")}
@@ -3338,6 +3350,8 @@
         <div class="quiz-chapter-tag">完成</div>
         <div class="quiz-question">${esc(m.title)}</div>
         <div class="result-card" style="margin-top:0;">${st.icon} 這組${m.kind==="term"?"名詞解釋":"條文"}填對 ${r.gc!=null?r.gc:"?"}/${r.gn!=null?r.gn:"?"} 格（${r.score}%）${r.lost?`・錯 ${r.lost} 格`:""}${m.kind==="term"?"":`・第 1 關選口訣 ${chOk?'✅ 答對':'❌ 答錯'}`}</div>
+        ${r.lvInfo?(()=>{ const L = r.lvInfo, st = mnStars(m.id);
+          return `<div class="result-card" style="margin-top:8px;background:${L.up?'#E6F8EF':'#FFF7DD'};font-weight:700;">${L.up?`🎉 升級！現在是 Lv.${L.lv}，之後每項挖 ${L.lv} 格`:st>=3?`🏆 已精通（${mnStarStr(3)}）`:`<span style="color:#F2A93B;">${mnStarStr(st)}</span> Lv.${L.lv}・滿分 ${L.fc}/${MN_LV_NEED} 次${r.score===100?" ⭐ +1":"（要全對才算）"}`}</div>`; })():""}
         ${m.kind==="term"?"":`<div class="mn-phrase" style="margin-top:10px;">${esc(m.mnemonic)}</div>`}
         <div class="section-desc" style="margin:6px 0 0;"><span class="mn-miss">紅底</span>＝漏打或打錯的字（正確內容），<span class="mn-extra">刪除線</span>＝你多打或打錯的字，<span ${MN_YEL}>黃底</span>＝虛字、連接詞不同（不扣分）。</div>
         ${(()=>{ const bad = r.items.filter(x=>!x.free && (x.words||x.moved||x.typo||x.pen)>0 && !mnNoteOn(m, x.i));
@@ -3512,12 +3526,20 @@
     return `
       <div class="ov-card">
         <div class="section-title" style="margin-top:0;">🔗 口訣配對<span style="font-size:12px;font-weight:600;color:#A8631F;margin-left:6px;">${MNEMONICS.length} 組</span></div>
-        <div class="section-desc" style="margin-top:2px;">第 1 關：從全部口訣中選出這個條文的口訣；第 2 關：每一項條文隨機挖 1 個關鍵詞，填回去。<b>改用格子計分（2026-11-28 起）</b>：每一格填對＝1 格對、填錯＝1 格錯（公式組的配對和計算填空也是一題一格）；右邊圓圈＝<b>最近 ${WRONG_RECENT_N} 格的正確率</b>。每組顯示「前次」「最高」＝那一輪填對的格數比例（11-28 以前的舊紀錄是舊的扣分制分數）。<b>目標：每組都做過、正確率 ${ACC_TARGET}%</b></div>
+        <div class="section-desc" style="margin-top:2px;">第 1 關：從全部口訣中選出這個條文的口訣；第 2 關：每一項條文隨機挖關鍵詞填回去，挖幾格看這組的等級（Lv.1～3）。<b>改用格子計分（2026-11-28 起）</b>：每一格填對＝1 格對、填錯＝1 格錯（公式組的配對和計算填空也是一題一格）；右邊圓圈＝<b>最近 ${WRONG_RECENT_N} 格的正確率</b>。每組顯示「前次」「最高」＝那一輪填對的格數比例（11-28 以前的舊紀錄是舊的扣分制分數）。<b>目標：每組都做過、正確率 ${ACC_TARGET}%</b></div>
         <div style="display:flex;justify-content:space-around;margin-top:10px;">
           ${svgRing(p.cov, "#5B6B82", `做過 ${p.seen}/${p.total} 組`)}
           ${svgRing(mrcAcc, accStatus(mrcAcc).color, mrcAcc===null ? "尚無格子紀錄" : `${accStatus(mrcAcc).icon} 最近 ${mrc.length} 格對 ${mrcC} 格`)}
         </div>
         ${chAll.n>0?`<div class="section-desc" style="margin-top:4px;text-align:center;">第 1 關選口訣：答對 ${chAll.c}/${chAll.n} 次</div>`:""}
+        ${(()=>{ const L = MNEMONICS.filter(mnLeveled), cnt = [0,0,0,0];
+          L.forEach(m=>cnt[mnStars(m.id)]++);
+          const max = Math.max(1, ...cnt), col = ["#D9CFE0","#FFD59E","#FFB38A","#7CD3B4"], nm = ["☆☆☆ Lv.1","★☆☆ Lv.2","★★☆ Lv.3","★★★ 精通"];
+          return `<div class="sub-title" style="margin-top:12px;">⭐ 熟練星級題數（條文填空的口訣＋名詞解釋 ${L.length} 組）</div>
+            ${[3,2,1,0].map(k=>`<div class="ov-line" style="margin-top:6px;"><span style="width:76px;font-size:12px;color:#F2A93B;flex-shrink:0;">${nm[k]}</span>
+              <div class="ov-track" style="height:14px;"><div class="ov-fill" style="width:${Math.round(cnt[k]/max*100)}%;background:${col[k]};"></div></div>
+              <span class="ov-v" style="width:40px;">${cnt[k]} 組</span></div>`).join("")}
+            <div class="section-desc" style="margin-top:6px;">每組從 Lv.1（挖 1 格）開始，同一級滿分 ${MN_LV_NEED} 次升一級；Lv.3 再滿分 ${MN_LV_NEED} 次＝三顆星精通。</div>`; })()}
         ${MNEMONICS.length ? `<button class="primary-btn" data-mnstart="${nextMnemoId(null)}" style="margin:10px 0 4px;">🎲 下一組（沒做過的優先，再來是成績最低的）</button>` : `<div class="empty-hint">找不到口訣資料（mnemonics.js）。</div>`}
         <button class="primary-btn" data-mnview="notes" style="margin:4px 0;background:#A8631F;">📒 條文筆記（${mnNoteList().length} 條）</button>
         <button class="primary-btn" data-mnview="wrong" style="margin:4px 0;background:#B9554A;">✏️ 條文錯詞本（${mnWrongList().length} 條，打錯的關鍵詞填空練習）</button>
