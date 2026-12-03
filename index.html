@@ -386,7 +386,8 @@
     {id:"s3-011",chapter:5,type:"fill",text:"辦理訓練文件如有變動，應檢附變更事項於開訓前【　】日，報請當地主管機關備查。",answer:"1",note:""},
   ];
 
-  const CLOUD_SYNC_URL = "https://script.google.com/macros/s/AKfycbwkHmn7ajGSUYH1ILS8hwvnpWT7pPZ6tEYmRuEmKjSWUnTnWSnkto9MPfqpU-lBkgGf/exec";
+  // 2026-12-03 改存 Google Drive 的 OHSAPP_progress.json（舊的試算表一格上限 5 萬字已滿，寫不進去）；和日語 App 共用同一支 Apps Script
+  const CLOUD_SYNC_URL = "https://script.google.com/macros/s/AKfycbyInyg3jzvaooSv44HWdkSiczkTk7otFI9P7ppypeKZMuWUyRocu8zGw89vovEA0W4s7A/exec?app=ohs";
   const uid = () => Math.random().toString(36).slice(2,10);
   function dedupeById(arr){
     const seen = new Set(); const out = [];
@@ -2183,40 +2184,46 @@
     saveData("examBSeenIds", state.examBSeenIds);
     saveData("examBHistory", state.examBHistory);
   }
+  function cloudFetch(cb){
+    const cbName = "ohsCloudSync_" + Date.now() + "_" + Math.floor(Math.random()*1e6);
+    const scriptEl = document.createElement("script");
+    let done = false;
+    const end = (err, data)=>{ if(done) return; done = true; delete window[cbName]; scriptEl.remove(); cb(err, data); };
+    window[cbName] = data => end(null, data);
+    scriptEl.onerror = ()=> end("無法連上雲端，請檢查網路連線");
+    setTimeout(()=> end("連線逾時，請再試一次"), 25000);
+    scriptEl.src = CLOUD_SYNC_URL + (CLOUD_SYNC_URL.includes('?')?'&':'?') + "callback=" + cbName + "&t=" + Date.now();
+    document.body.appendChild(scriptEl);
+  }
   function runCloudSync(opts){
     opts = opts || {};
-    if(!CLOUD_SYNC_URL){
-      if(!opts.silent){ state.cloudSyncMsg = "✕ 尚未設定雲端網址"; render(); }
-      return;
-    }
-    if(!opts.silent){ state.cloudSyncMsg = "同步中…"; render(); }
-    const cbName = "ohsCloudSync_" + Date.now();
-    const scriptEl = document.createElement("script");
-    window[cbName] = function(cloudData){
-      delete window[cbName];
-      scriptEl.remove();
+    const say = m => { if(!opts.silent || /^✓/.test(m)){ state.cloudSyncMsg = m; render(); } };
+    if(!CLOUD_SYNC_URL){ say("✕ 尚未設定雲端網址"); return; }
+    say("同步中…");
+    cloudFetch((err, cloudData)=>{
+      if(err) return say("✕ " + err);
+      if(cloudData && cloudData.app === "jpapp") return say("✕ 雲端程式還沒更新成新版（讀到的是日語 App 的資料），這次沒有同步");
       try{
         const local = getCloudSyncPayload();
         const merged = mergeProgress(local, cloudData);
         applyMergedProgress(merged);
+        merged.syncedAt = new Date().toISOString();
+        say("上傳中…");
         fetch(CLOUD_SYNC_URL, {
           method: "POST",
           mode: "no-cors",
           headers: {"Content-Type":"text/plain;charset=utf-8"},
           body: JSON.stringify(merged)
-        }).catch(()=>{});
-        state.cloudSyncMsg = "✓ 已同步（" + new Date().toLocaleString('zh-TW') + "）";
-      } catch(err){
-        state.cloudSyncMsg = "✕ 同步失敗：" + err.message;
+        }).then(()=> cloudFetch((err2, check)=>{
+          if(err2) return say("✕ 已上傳，但確認時連線失敗：" + err2);
+          say(check && check.syncedAt === merged.syncedAt
+            ? "✓ 已同步到 Google Drive（" + new Date(merged.syncedAt).toLocaleString('zh-TW') + "）"
+            : "✕ 上傳沒有成功（雲端還是舊資料），請再按一次；一直失敗請告訴 Claude");
+        })).catch(()=> say("✕ 上傳失敗，請檢查網路連線"));
+      } catch(e2){
+        say("✕ 同步失敗：" + e2.message);
       }
-      render();
-    };
-    scriptEl.onerror = ()=>{
-      delete window[cbName];
-      if(!opts.silent){ state.cloudSyncMsg = "✕ 無法連上雲端，請檢查網路連線"; render(); }
-    };
-    scriptEl.src = CLOUD_SYNC_URL + (CLOUD_SYNC_URL.includes('?')?'&':'?') + "callback=" + cbName;
-    document.body.appendChild(scriptEl);
+    });
   }
   function renderSync(){
     const syncMsg = state.syncMsg||"";
