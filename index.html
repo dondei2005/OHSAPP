@@ -2230,7 +2230,7 @@
     const cloudMsg = state.cloudSyncMsg||"";
     return `
       <div class="section-title">☁️ 雲端同步（推薦）</div>
-      <div class="section-desc">一鍵把這台裝置的錯題本、成績記錄、完成率跟雲端合併——不管在哪個裝置按，都會自動累加，不會互相覆蓋掉。</div>
+      <div class="section-desc">把這台裝置的錯題本、成績記錄、完成率跟雲端合併：每一題以<b>最新的作答狀態</b>為準，在哪台答對移出錯題本，同步後另一台也會移出；兩台各自做的練習都會保留，不會互相蓋掉。<br><b>平常會自動同步</b>（打開 App、做完一輪、切到背景或鎖螢幕時），這顆按鈕是想立刻同步時用的。</div>
       <button class="primary-btn" id="cloudSyncBtn" style="margin-top:8px;background:#2f6b4f;">☁️ 同步進度到雲端</button>
       ${cloudMsg ? `<div style="font-size:13px;margin-top:8px;padding:10px;border-radius:8px;background:${cloudMsg.startsWith('✓')?'#e1efe5':'#faeae7'};color:${cloudMsg.startsWith('✓')?'#2f6b4f':'#b9554a'};">${esc(cloudMsg)}</div>` : ""}
 
