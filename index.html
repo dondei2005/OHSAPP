@@ -178,7 +178,8 @@
   .mn-titem{ border-top:1px solid #F1EDE4; padding:8px 0; font-size:13px; }
   .mn-table{ width:100%; border-collapse:collapse; margin-top:8px; font-size:13px; }
   .mn-table td{ border-top:1px solid #F1EDE4; padding:6px 4px; vertical-align:top; }
-  .mn-table td:first-child{ font-weight:700; color:#A8631F; white-space:nowrap; padding-right:8px; }
+  .mn-table td:first-child{ font-weight:700; color:#A8631F; padding-right:8px; min-width:3em; }
+  .quiz-card,.mn-titem{ overflow-wrap:anywhere; }
   .loading{ min-height:100vh; display:flex; align-items:center; justify-content:center; color:#9a9488; font-size:14px; }
 
 /* ===== 2026-12-02 柔和遊戲風主題（覆蓋上面的舊配色） ===== */
@@ -3412,7 +3413,7 @@
       <div class="quiz-question">${esc(m.title)}</div>
       <div class="result-card" style="margin-top:0;">${st.icon} 這組正確率 ${acc}%（答對 ${s.c}、答錯 ${s.w}）</div>
       <div class="mn-phrase" style="margin-top:10px;">${esc(m.mnemonic)}</div>
-      <table class="mn-table">${m.pairs.map((p,i)=>`<tr><td>${esc(p[0])}</td><td>${esc(p[1])}</td><td style="width:1%;white-space:nowrap;">${mnNoteBtn(m, i)}</td></tr>`).join("")}</table>
+      ${m.pairs.map((p,i)=>`<div class="mn-titem">${mnNoteBtn(m, i)}<span class="mn-tk">${esc(p[0])}</span><div style="margin-top:3px;font-size:14px;line-height:1.55;">${esc(p[1])}</div></div>`).join("")}
       ${m.note?`<div class="section-desc" style="white-space:pre-line;">${esc(m.note)}</div>`:""}
       <button class="primary-btn" data-mnstart="${m.id}" style="margin-top:10px;">🔁 再練這組</button>
       <button class="primary-btn" data-mnstart="${nextMnemoId(m.id)}" style="margin-top:8px;">下一組 →</button>
